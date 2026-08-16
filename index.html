@@ -1,13 +1,66 @@
-<!DOCTYPE html>
-<html lang="en">
-    <head>,
-        <meta charset="UTF-8">
-        <meta name="viewport" content="width=device-width, innitial-scale=1.0>">
-        <title>Document</title>
-    </head>
-    <body>
-        <h1>Hello WOrld</h1>
-        <h2>Welcome to my website</h2>
-        <p>this a sample pargraph to demoonstrate the structure of an HTML document.You can add more content here</p>
-    </body>
+<!doctype html>
+<html lang="th">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Course Book Explorer</title>
+    <link rel="stylesheet" href="styles.css">
+  </head>
+  <body>
+    <header>
+      <h1>Course Book Explorer</h1>
+      <p>คลังหนังสือและแหล่งเรียนรู้สำหรับ DTI201</p>
+    </header>
+
+    <nav aria-label="เมนูหลัก">
+      <a href="#books">หนังสือ</a>
+      <a href="#reading-note">บันทึกการอ่าน</a>
+    </nav>
+
+    <main>
+      <!-- จุดที่ 1: เอา class="book-grid" ออกจาก section แล้ว -->
+      <section id="books" aria-labelledby="books-heading">
+        <h2 id="books-heading">หนังสือและแหล่งเรียนรู้</h2>
+
+        <!-- จุดที่ 2: สร้าง div นี้มาคลุมเฉพาะหนังสือ เพื่อให้จัดเป็นตาราง -->
+        <div class="book-grid">
+          
+          <article class="book-card">
+            <h3>Fullstack React with TypeScript</h3>
+            <p><strong>ผู้แต่ง:</strong> Juha-Matti Santala</p>
+            <p><strong>หัวข้อที่เกี่ยวข้อง:</strong> React, TypeScript, frontend</p>
+            <p>เหมาะสำหรับดูแนวคิดการสร้าง frontend app แบบ component-based</p>
+          </article>
+
+          <article class="book-card">
+            <h3>Node.js Web Development</h3>
+            <p><strong>ผู้แต่ง:</strong> David Herron</p>
+            <p><strong>หัวข้อที่เกี่ยวข้อง:</strong> Node.js, backend, server</p>
+            <p>เรียนรู้การสร้างฝั่งเซิร์ฟเวอร์ เพื่อให้เข้าใจการทำงานเบื้องหลังของเว็บแอปพลิเคชัน</p>
+          </article>
+
+          <article class="book-card">
+            <h3>Docker for Developers</h3>
+            <p><strong>ผู้แต่ง:</strong> Richard Bullington-McGuire</p>
+            <p><strong>หัวข้อที่เกี่ยวข้อง:</strong> Docker, deployment, container</p>
+            <p>ช่วยให้เห็นภาพการแพ็กเกจแอปพลิเคชันและนำไปรันบนสภาพแวดล้อมต่างๆ ได้อย่างราบรื่น</p>
+          </article>
+
+        </div> <!-- ปิด div ตรงนี้ -->
+      </section>
+
+      <section id="reading-note" aria-labelledby="note-heading">
+        <h2 id="note-heading">บันทึกการอ่าน</h2>
+        <form>
+          <label for="book-title">ชื่อหนังสือ</label>
+          <input id="book-title" name="bookTitle" type="text">
+
+          <label for="note">สิ่งที่ได้เรียนรู้</label>
+          <textarea id="note" name="note"></textarea>
+
+          <button type="submit">บันทึก</button>
+        </form>
+      </section>
+    </main>
+  </body>
 </html>
