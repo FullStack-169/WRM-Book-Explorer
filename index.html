@@ -18,35 +18,13 @@
     </nav>
 
     <main>
-      <!-- จุดที่ 1: เอา class="book-grid" ออกจาก section แล้ว -->
       <section id="books" aria-labelledby="books-heading">
         <h2 id="books-heading">หนังสือและแหล่งเรียนรู้</h2>
 
         <!-- จุดที่ 2: สร้าง div นี้มาคลุมเฉพาะหนังสือ เพื่อให้จัดเป็นตาราง -->
-        <div class="book-grid">
-          
-          <article class="book-card">
-            <h3>Fullstack React with TypeScript</h3>
-            <p><strong>ผู้แต่ง:</strong> Juha-Matti Santala</p>
-            <p><strong>หัวข้อที่เกี่ยวข้อง:</strong> React, TypeScript, frontend</p>
-            <p>เหมาะสำหรับดูแนวคิดการสร้าง frontend app แบบ component-based</p>
-          </article>
-
-          <article class="book-card">
-            <h3>Node.js Web Development</h3>
-            <p><strong>ผู้แต่ง:</strong> David Herron</p>
-            <p><strong>หัวข้อที่เกี่ยวข้อง:</strong> Node.js, backend, server</p>
-            <p>เรียนรู้การสร้างฝั่งเซิร์ฟเวอร์ เพื่อให้เข้าใจการทำงานเบื้องหลังของเว็บแอปพลิเคชัน</p>
-          </article>
-
-          <article class="book-card">
-            <h3>Docker for Developers</h3>
-            <p><strong>ผู้แต่ง:</strong> Richard Bullington-McGuire</p>
-            <p><strong>หัวข้อที่เกี่ยวข้อง:</strong> Docker, deployment, container</p>
-            <p>ช่วยให้เห็นภาพการแพ็กเกจแอปพลิเคชันและนำไปรันบนสภาพแวดล้อมต่างๆ ได้อย่างราบรื่น</p>
-          </article>
-
-        </div> <!-- ปิด div ตรงนี้ -->
+        <div class="book-grid" id="book-container">
+          <p id="loading-msg">กำลังโหลดข้อมูลหนังสือ...</p>
+        </div> 
       </section>
 
       <section id="reading-note" aria-labelledby="note-heading">
@@ -61,7 +39,7 @@
           <button type="submit">บันทึก</button>
         </form>
         <p id="form-error" role="alert" style="color: red;"></p>
-<ul id="note-list"></ul>
+        <ul id="note-list"></ul>
       </section>
     </main>
     <script src="script.js"></script>

@@ -44,3 +44,43 @@ form.addEventListener("submit", (event) => {
   form.reset(); 
   renderNotes();
 });
+
+const bookContainer = document.querySelector("#book-container");
+
+async function loadBooks() {
+  try {
+  
+    bookContainer.innerHTML = '<p id="loading-msg">กำลังโหลดข้อมูลหนังสือ...</p>';
+
+  
+    const response = await fetch("./data/books.json");
+
+    if (!response.ok) {
+      throw new Error("โหลดข้อมูลหนังสือไม่สำเร็จ");
+    }
+
+    const books = await response.json();
+    console.log(books); 
+
+  
+    bookContainer.innerHTML = ""; 
+    books.forEach(book => {
+      const article = document.createElement("article");
+      article.className = "book-card";
+      article.innerHTML = `
+        <h3>${book.title}</h3>
+        <p><strong>ผู้แต่ง:</strong> ${book.author}</p>
+        <p><strong>หัวข้อที่เกี่ยวข้อง:</strong> ${book.topic.join(", ")}</p>
+        <p>${book.summary}</p>
+      `;
+      bookContainer.appendChild(article);
+    });
+
+  } catch (error) {
+    console.error(error);
+   
+    bookContainer.innerHTML = `<p style="color: red;">เกิดข้อผิดพลาด: ${error.message}</p>`;
+  }
+}
+
+loadBooks();
