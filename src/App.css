@@ -1,101 +1,24 @@
-@import url('https://fonts.googleapis.com/css2?family=Mali:wght@400;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap');
 
-body {
-  background-color: #fdfbf7; /* สีครีมกระดาษอุ่นๆ */
-  background-image: radial-gradient(#e8e0d5 2px, transparent 2px);
-  background-size: 30px 30px;
-  font-family: 'Mali', cursive, sans-serif;
-  color: #5c4033; /* สีน้ำตาลเข้มแบบเมล็ดกาแฟ */
+* {
+  box-sizing: border-box;
   margin: 0;
   padding: 0;
 }
 
-.cafe-container {
-  max-width: 800px;
-  margin: 40px auto;
-  padding: 40px;
-  background: rgba(255, 255, 255, 0.95);
-  border-radius: 20px;
-  box-shadow: 0 10px 40px rgba(139, 69, 19, 0.08); /* เงาสีน้ำตาลอ่อน */
-  border: 2px solid #f0e6d2;
+html, body, #root {
+  width: 100%;
+  max-width: none !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  background-color: #f7f4ef !important;
+  background-image: none !important;
+  color: #26221e;
+  font-family: 'DM Sans', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  line-height: 1.5;
 }
 
-.header {
-  text-align: center;
-  margin-bottom: 40px;
-}
-
-.header h1 {
-  color: #d4a373; /* สีคาราเมลอบอุ่น */
-  font-size: 2.5rem;
-  margin-bottom: 5px;
-  text-shadow: 1px 1px 2px rgba(212, 163, 115, 0.2);
-}
-
-.header p {
-  color: #8da399; /* สีชาเขียวมัทฉะละมุนๆ */
-  font-weight: 600;
-  margin-top: 0;
-  letter-spacing: 1px;
-}
-
-.section-title {
-  color: #c08552;
-  text-align: center;
-  margin-bottom: 30px;
-  font-size: 1.5rem;
-}
-
-.menu-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-  gap: 25px;
-  margin-bottom: 40px;
-}
-
-.menu-card {
-  background: #ffffff;
-  border: 1px solid #f0e6d2;
-  border-radius: 15px;
-  padding: 25px 20px;
-  text-align: center;
-  transition: all 0.3s ease;
-  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.03);
-  position: relative;
-  overflow: hidden;
-}
-
-.menu-card:hover {
-  transform: translateY(-5px);
-  box-shadow: 0 8px 25px rgba(212, 163, 115, 0.3); /* เรืองแสงสีคาราเมล */
-  border-color: #d4a373;
-}
-
-.menu-card h3 {
-  color: #5c4033;
-  margin-top: 0;
-  font-size: 1.2rem;
-}
-
-.price {
-  display: inline-block;
-  background: #faedcd; /* สีเหลืองครีมนวลๆ */
-  color: #c08552;
-  padding: 6px 16px;
-  border-radius: 20px;
-  font-weight: bold;
-  margin-bottom: 15px;
-}
-
-.order-section {
-  background: #fff8f0;
-  padding: 30px;
-  border-radius: 15px;
-  text-align: center;
-  border: 1px dashed #d4a373;
-}
-
-.order-section h2 {
-  color: #c08552;
-  margin-top: 0;
+button, input, select {
+  font-family: inherit;
 }

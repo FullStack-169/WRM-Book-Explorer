@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <title>ER-Diagram — Werapatra Dreamy Cups</title>
+  <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;600;700&display=swap" rel="stylesheet">
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Sarabun', sans-serif;
+      background: #f4f3ef;
+      color: #1f2937;
+    }
+    .header-bar {
+      background: #182232;
+      color: #ffffff;
+      padding: 24px 48px;
+    }
+    .header-bar .sub-top {
+      font-size: 13px;
+      color: #9ca3af;
+      letter-spacing: 0.5px;
+      margin-bottom: 4px;
+    }
+    .header-bar h1 {
+      font-size: 28px;
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+    .header-bar .sub-bottom {
+      font-size: 14px;
+      color: #cbd5e1;
+    }
+    .legend-bar {
+      padding: 14px 48px;
+      font-size: 14px;
+      color: #4b5563;
+      border-bottom: 1px solid #e5e7eb;
+      background: #f9f8f6;
+    }
+    .canvas {
+      max-width: 1280px;
+      margin: 28px auto;
+      padding: 0 32px 40px 32px;
+      display: grid;
+      grid-template-columns: 1fr 90px 1fr 90px 1fr;
+      grid-template-rows: auto 60px auto 60px auto;
+      align-items: center;
+    }
+    .card {
+      background: #ffffff;
+      border-radius: 10px;
+      border: 1.5px solid #cbd5e1;
+      overflow: hidden;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.04);
+    }
+    .card-header {
+      padding: 10px 16px;
+      color: #ffffff;
+    }
+    .card-header .th { font-size: 17px; font-weight: 700; line-height: 1.2; }
+    .card-header .en { font-size: 11px; opacity: 0.9; letter-spacing: 0.5px; margin-top: 2px; }
+    .bg-teal { background: #0f5e78; }
+    .bg-green { background: #3b5e3c; }
+    .bg-brown { background: #744c28; }
+
+    .card-body { padding: 8px 16px; }
+    .row {
+      padding: 7px 0;
+      border-bottom: 1px solid #f1f5f9;
+      font-size: 14px;
+      color: #334155;
+    }
+    .row:last-child { border-bottom: none; }
+    .key { font-weight: 700; color: #0f172a; margin-right: 6px; }
+
+    .rel-h {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      width: 100%;
+    }
+    .rel-h .label { font-size: 12px; color: #64748b; margin-bottom: 4px; }
+    .rel-h .line { width: 100%; height: 2px; background: #64748b; }
+    .rel-h .nums {
+      width: 100%;
+      display: flex;
+      justify-content: space-between;
+      padding: 4px 6px 0 6px;
+      font-size: 12px;
+      font-weight: 700;
+      color: #1e293b;
+    }
+
+    .rel-v {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      height: 100%;
+      gap: 8px;
+    }
+    .rel-v .line-v { width: 2px; height: 100%; background: #64748b; }
+    .rel-v .info { font-size: 12px; color: #475569; line-height: 1.3; }
+    .rel-v .info strong { color: #0f172a; }
+
+    .notes-grid {
+      max-width: 1280px;
+      margin: 0 auto 40px auto;
+      padding: 0 32px;
+      display: grid;
+      grid-template-columns: 1fr 1fr 1.3fr;
+      gap: 20px;
+    }
+    .note-box {
+      background: #ffffff;
+      border-radius: 10px;
+      border: 1.5px solid #cbd5e1;
+      padding: 16px 20px;
+    }
+    .note-box h3 { font-size: 15px; color: #0f5e78; margin-bottom: 8px; }
+    .note-box p { font-size: 13.5px; color: #475569; line-height: 1.6; }
+  </style>
+</head>
+<body>
+
+  <div class="header-bar">
+    <div class="sub-top">WERAPATRA DREAMY CUPS / DTI201 FULL-STACK / แบบจำลองข้อมูลร้านกาแฟและเบเกอรี่</div>
+    <h1>ระดับตรรกะ: แยกตะกร้า รายการเมนู และคำสั่งซื้อเครื่องดื่ม</h1>
+    <div class="sub-bottom">7 ตาราง • แยกข้อมูลตะกร้าออกจากประวัติใบเสร็จ • PK ระบุแถว และ FK เชื่อมตาราง</div>
+  </div>
+
+  <div class="legend-bar">
+    <strong>สัญลักษณ์ความสัมพันธ์:</strong>   1 = หนึ่งพอดี  |  0..1 = ไม่มีหรือมีหนึ่ง  |  0..* = ไม่มีหรือมีหลาย  |  1..* = อย่างน้อยหนึ่ง
+  </div>
+
+  <div class="canvas">
+    <!-- Row 1: CUSTOMER -> SALES_ORDER -> ORDER_ITEM -->
+    <div class="card">
+      <div class="card-header bg-teal">
+        <div class="th">ลูกค้า</div>
+        <div class="en">CUSTOMER</div>
+      </div>
+      <div class="card-body">
+        <div class="row"><span class="key">PK</span> รหัสลูกค้า</div>
+        <div class="row">ชื่อลูกค้า • เบอร์โทรศัพท์ • อีเมล</div>
+      </div>
+    </div>
+
+    <div class="rel-h">
+      <div class="label">สร้าง</div>
+      <div class="line"></div>
+      <div class="nums"><span>1</span><span>0..*</span></div>
+    </div>
+
+    <div class="card">
+      <div class="card-header bg-teal">
+        <div class="th">คำสั่งซื้อ</div>
+        <div class="en">SALES_ORDER</div>
+      </div>
+      <div class="card-body">
+        <div class="row"><span class="key">PK</span> รหัสคำสั่งซื้อ</div>
+        <div class="row"><span class="key">FK</span> รหัสลูกค้า</div>
+        <div class="row">วันที่สั่งซื้อ • สถานะ • รูปแบบการรับ</div>
+        <div class="row">ราคารวมสุทธิ</div>
+      </div>
+    </div>
+
+    <div class="rel-h">
+      <div class="label">มีรายการ</div>
+      <div class="line"></div>
+      <div class="nums"><span>1</span><span>1..*</span></div>
+    </div>
+
+    <div class="card">
+      <div class="card-header bg-brown">
+        <div class="th">รายการสั่งซื้อ</div>
+        <div class="en">ORDER_ITEM</div>
+      </div>
+      <div class="card-body">
+        <div class="row"><span class="key">PK</span> รหัสรายการสั่งซื้อ</div>
+        <div class="row"><span class="key">FK</span> รหัสคำสั่งซื้อ</div>
+        <div class="row"><span class="key">FK</span> รหัสเมนู</div>
+        <div class="row">จำนวน • ราคาต่อหน่วยขณะซื้อ</div>
+        <div class="row">ระดับความหวาน (0%, 25%, 50%, 100%)</div>
+      </div>
+    </div>
+
+    <!-- Row 2 Connectors -->
+    <div class="rel-v">
+      <div class="line-v"></div>
+      <div class="info"><strong>1</strong> บน<br>มีตะกร้า<br><strong>0..1</strong> ล่าง</div>
+    </div>
+    <div></div>
+    <div></div>
+    <div></div>
+    <div class="rel-v">
+      <div class="line-v"></div>
+      <div class="info"><strong>0..*</strong> บน<br>อ้างถึง<br><strong>1</strong> ล่าง</div>
+    </div>
+
+    <!-- Row 3: CART -> CART_ITEM -> MENU_ITEM -->
+    <div class="card">
+      <div class="card-header bg-green">
+        <div class="th">ตะกร้า</div>
+        <div class="en">CART</div>
+      </div>
+      <div class="card-body">
+        <div class="row"><span class="key">PK</span> รหัสตะกร้า</div>
+        <div class="row"><span class="key">FK, UQ</span> รหัสลูกค้า</div>
+        <div class="row">วันที่แก้ไขล่าสุด</div>
+      </div>
+    </div>
+
+    <div class="rel-h">
+      <div class="label">มีรายการ</div>
+      <div class="line"></div>
+      <div class="nums"><span>1</span><span>0..*</span></div>
+    </div>
+
+    <div class="card">
+      <div class="card-header bg-green">
+        <div class="th">รายการในตะกร้า</div>
+        <div class="en">CART_ITEM</div>
+      </div>
+      <div class="card-body">
+        <div class="row"><span class="key">PK, FK</span> รหัสตะกร้า</div>
+        <div class="row"><span class="key">PK, FK</span> รหัสเมนู</div>
+        <div class="row">จำนวนที่เลือก • ระดับความหวานที่เลือก</div>
+      </div>
+    </div>
+
+    <div class="rel-h">
+      <div class="label">อ้างถึง</div>
+      <div class="line"></div>
+      <div class="nums"><span>0..*</span><span>1</span></div>
+    </div>
+
+    <div class="card">
+      <div class="card-header bg-teal">
+        <div class="th">เมนูเครื่องดื่มและเบเกอรี่</div>
+        <div class="en">MENU_ITEM</div>
+      </div>
+      <div class="card-body">
+        <div class="row"><span class="key">PK</span> รหัสเมนู</div>
+        <div class="row"><span class="key">FK</span> รหัสหมวดหมู่</div>
+        <div class="row"><span class="key">UQ</span> ชื่อเมนู (nameKey)</div>
+        <div class="row">คำอธิบายรสชาติ • ป้ายแนะนำ (Badge)</div>
+        <div class="row">ราคาขาย • สถานะพร้อมขาย</div>
+      </div>
+    </div>
+
+    <!-- Row 4 Connectors -->
+    <div></div>
+    <div></div>
+    <div></div>
+    <div></div>
+    <div class="rel-v">
+      <div class="line-v"></div>
+      <div class="info"><strong>0..*</strong> บน<br>จัดหมวด<br><strong>1</strong> ล่าง</div>
+    </div>
+
+    <!-- Row 5: CATEGORY under MENU_ITEM -->
+    <div></div>
+    <div></div>
+    <div></div>
+    <div></div>
+    <div class="card">
+      <div class="card-header bg-teal">
+        <div class="th">หมวดหมู่สินค้า</div>
+        <div class="en">CATEGORY</div>
+      </div>
+      <div class="card-body">
+        <div class="row"><span class="key">PK</span> รหัสหมวดหมู่</div>
+        <div class="row">ชื่อหมวดหมู่ (Coffee, Tea, Bakery)</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="notes-grid">
+    <div class="note-box">
+      <h3>ทำไมต้องมี "รายการในตะกร้า" (CART_ITEM)?</h3>
+      <p>หนึ่งตะกร้าสามารถเลือกเครื่องดื่มและขนมได้หลายเมนู แต่ละแก้วเลือกจำนวนและระดับความหวานต่างกันได้ เมื่อกดเพิ่มเมนูเดิมและความหวานเดิม ระบบจะบวกจำนวนแก้วเพิ่มในแถวเดิมทันที</p>
+    </div>
+    <div class="note-box">
+      <h3>ทำไมต้องแยก "รายการสั่งซื้อ" (ORDER_ITEM)?</h3>
+      <p>ตะกร้าเปลี่ยนแปลงได้ตลอดเวลาเมื่อลูกค้าหยิบเข้าหรือเอาออก แต่รายการสั่งซื้อจะบันทึก Snapshot ของชื่อเมนู ราคาต่อแก้ว และระดับความหวาน ณ เวลาที่กดชำระเงิน แม้ราคาเมนูหน้าร้านเปลี่ยนในอนาคต ประวัติบิลเดิมก็ยังคงถูกต้อง</p>
+    </div>
+    <div class="note-box">
+      <h3>จากการเลือกเมนูไปสู่คำสั่งซื้อ (Checkout Flow)</h3>
+      <p>1. เลือกเครื่องดื่มและระดับความหวาน → บันทึกลง <strong>cart_item</strong><br>
+         2. กดยืนยันการสั่งซื้อ → สร้าง <strong>sales_order</strong> และคัดลอกรายการเป็น <strong>order_item</strong> ลงฐานข้อมูล MongoDB<br>
+         3. ล้าง <strong>cart_item</strong> ในตะกร้าให้ว่าง เพื่อเตรียมรับออเดอร์ถัดไป</p>
+    </div>
+  </div>
+
+</body>
+</html>
