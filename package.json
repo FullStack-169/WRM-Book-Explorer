@@ -7,12 +7,9 @@
     "dev": "vite",
     "build": "tsc -b && vite build",
     "lint": "oxlint",
-    "preview": "vite preview",
-    "seed": "node --env-file=.env scripts/seed.js"
+    "preview": "vite preview"
   },
   "dependencies": {
-    "express": "^5.3.0",
-    "mongoose": "^9.12.1",
     "react": "^19.2.8",
     "react-dom": "^19.2.8"
   },
