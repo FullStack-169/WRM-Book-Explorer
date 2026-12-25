@@ -10,8 +10,8 @@
 - **ทางเลือก:**
   1. เชื่อค่า `price` และ `name` จาก Client แล้วบวกยอดรวมทันที
   2. ดึงราคาและชื่อจริงจาก `MenuItem` ใน MongoDB ทุกครั้งที่สร้างออเดอร์ เช็ก `inStock` แล้วเก็บเป็น snapshot ใน `ORDER_ITEM` พร้อมปัดทศนิยม 2 ตำแหน่ง (`Math.round(... * 100) / 100`)
-- **การตัดสินใจ:** เลือกวิธีที่ 2 ใน `backend/src/app.js` และจำกัด `quantity` เป็นจำนวนเต็มบวก (`Number.isInteger`) รวมถึง `enum` ของ `sweetness` และ `pickupNote` ใน `backend/src/models/Order.js`
-- **การตรวจสอบ:** ทดสอบยิง `POST /api/orders` ด้วย `curl.exe` โดยปลอม `name: "Fake"` และ `price: 1` สำหรับเมนู Matcha Cream Frappe with Java Chip พบว่าระบบตอบกลับ `201 Created` โดยแก้ไขชื่อกลับเป็นชื่อจริงใน MongoDB และคิด `totalAmount: 145` ตามราคาจริง
+- **การตัดสินใจ:** เลือกวิธีที่ 2 ใน `backend/src/app.js` และจำกัด `quantity` เป็นจำนวนเต็มบวก (`Number.isInteger`) รวมถึง `enum` ของ `sweetness`, `pickupNote`, และ `status` ใน `backend/src/models/Order.js`
+- **การตรวจสอบ:** ทดสอบด้วยทั้ง `curl.exe` และ `backend/tests/api.test.js` (เคสที่ 8) โดยปลอม `name: "Forged Name"` และ `price: 1` สำหรับเมนูราคา 145 จำนวน 2 แก้ว พบว่าเซิร์ฟเวอร์ตอบกลับ `201 Created` พร้อมชื่อจริงใน DB, `price: 145`, `totalAmount: 290`, และ `status: "pending"`
 - **บทเรียน:** ข้อมูลราคาและธุรกรรมต้องยึดฝั่งเซิร์ฟเวอร์เป็นแหล่งความจริงเดียว (single source of truth) และเก็บ snapshot แยกจากข้อมูลเมนูปัจจุบัน
 
 ---
@@ -22,8 +22,8 @@
 - **ทางเลือก:**
   1. เขียน URL เต็มใน React ต่อไปและเปิด `Access-Control-Allow-Origin: *` อย่างเดียว
   2. ตั้งค่า `server.proxy` ใน `vite.config.ts` ส่งต่อ `/api` ไปที่ `http://localhost:3001` แล้วเปลี่ยน React มาเรียก relative path `/api`
-- **การตัดสินใจ:** เลือกวิธีที่ 2 ใน `vite.config.ts` และ `src/App.tsx` ควบคู่กับการรองรับตัวแปร `CORS_ORIGIN` ใน `backend/src/app.js` (ค่าเริ่มต้น `*` เมื่อไม่ได้กำหนด)
-- **การตรวจสอบ:** รัน Backend ที่พอร์ต `3001` และ Vite ที่พอร์ต `5173` แล้วเปิดแท็บ Network ตรวจคำขอ `/api/menu` และ `/api/orders` ผ่าน Proxy ด้วยสถานะ `200 OK`
+- **การตัดสินใจ:** เลือกวิธีที่ 2 ใน `vite.config.ts` และ `src/App.tsx` ควบคู่กับการรองรับ `PATCH`/`DELETE` และตัวแปร `CORS_ORIGIN` ใน `backend/src/app.js`
+- **การตรวจสอบ:** รัน Backend ที่พอร์ต `3001` และ Vite ที่พอร์ต `5173` เพื่อเรียก `/api/menu` และ `/api/orders` ผ่าน Proxy
 - **บทเรียน:** การแยกการตั้งค่า host/port ไว้ใน config ช่วยให้โค้ด frontend สะอาดและปรับใช้ได้หลายสภาพแวดล้อม
 
 ---
@@ -34,8 +34,8 @@
 - **ทางเลือก:**
   1. เขียน connection string ไว้ในโค้ดชั่วคราว
   2. แยกเก็บใน `backend/.env` (กันด้วย `.gitignore`), ส่งเฉพาะ `backend/.env.example`, และตรวจค่า `MONGODB_URI` ก่อนเรียก `mongoose.connect`
-- **การตัดสินใจ:** เลือกวิธีที่ 2 และเพิ่มการตรวจ `if (!uri)` พร้อมข้อความ error ชัดเจนใน `backend/src/server.js` รวมถึงเพิ่มสคริปต์ `npm start` ใน `backend/package.json`
-- **การตรวจสอบ:** รัน `git check-ignore -v backend/.env` และตรวจ `git status` รวมถึงหน้า GitHub โฟลเดอร์ `backend/` เพื่อยืนยันว่าไม่มีไฟล์ `.env` ติดขึ้นไป
+- **การตัดสินใจ:** เลือกวิธีที่ 2 และเพิ่มการตรวจ `if (!uri)` พร้อมข้อความ error ชัดเจนใน `backend/src/server.js` รวมถึงเพิ่มสคริปต์ `npm start` และ `npm test` ใน `backend/package.json`
+- **การตรวจสอบ:** ตรวจด้วย `git check-ignore -v backend/.env` และ `git status` ยืนยันว่าไม่มีไฟล์ `.env` ติดขึ้นไปบน GitHub
 - **บทเรียน:** การป้องกันทั้งฝั่ง Git (`.gitignore`) และฝั่งโค้ด (startup env check) ช่วยลดความเสี่ยงด้านความปลอดภัยและความสับสนตอนติดตั้งบนเครื่องอื่น
 
 ---
@@ -45,8 +45,8 @@
 - **หลักฐาน:** เมื่อ API ติดต่อไม่ได้หรือส่ง `422` ผู้ใช้ไม่สามารถแยกได้ว่าระบบบันทึกข้อมูลลงฐานข้อมูลจริงหรือไม่
 - **ทางเลือก:**
   1. คงข้อมูล fallback ปลอมไว้เพื่อไม่ให้หน้าเว็บดูว่าง
-  2. ลบ fallback ปลอมออก แสดงสถานะ `loading`, `error` (พร้อมปุ่ม `Retry`), และ `empty` ตามจริง รวมถึงเก็บสินค้าในตะกร้าไว้หากส่งออเดอร์ไม่สำเร็จ และใช้ `AbortController` ยกเลิก request เก่าเมื่อ unmount
-- **การตัดสินใจ:** เลือกวิธีที่ 2 ใน `src/App.tsx` และปรับข้อความหน้า Order History ให้ระบุชัดว่าแสดงสูงสุด **10 รายการล่าสุด** ตรงกับ `.limit(10)` ของ `GET /api/orders`
+  2. ลบ fallback ปลอมออก แสดงสถานะ `loading`, `error` (พร้อมปุ่ม `Retry`), และ `empty` ตามจริง รวมถึงเก็บสินค้าในตะกร้าไว้หากส่งออเดอร์ไม่สำเร็จ และใช้ `AbortController` ยกเลิก request เก่าเมื่อเปลี่ยนฟิลเตอร์หรือ unmount
+- **การตัดสินใจ:** เลือกวิธีที่ 2 ใน `src/App.tsx` และปรับข้อความหน้า Order History ให้ระบุชัดว่าแสดงสูงสุด **10 รายการล่าสุด** ตรงกับค่าเริ่มต้นของ `GET /api/orders`
 - **การตรวจสอบ:** ทดสอบโหลดหน้าเมื่อเปิด/ปิด Backend เพื่อยืนยันว่าหน้าเว็บแสดงสถานะโหลดและข้อความแจ้งเตือนจริง พร้อมปุ่ม `Retry` และไม่แกล้งขึ้นว่าสำเร็จเมื่อเกิด error
 - **บทเรียน:** ระบบฟูลสแตกที่ดีไม่ควรซ่อนความล้มเหลวของ API ด้วยข้อมูลจำลอง เพราะทำให้ผู้ใช้เข้าใจผิดว่าข้อมูลถูกบันทึกแล้ว
 
@@ -59,7 +59,7 @@
   1. ตรวจข้อมูลเฉพาะฟอร์มหน้าบ้าน
   2. ตรวจทั้งหน้าบ้าน (UX) และหลังบ้าน (Security) ส่งกลับรูปแบบ `application/problem+json` พร้อม `errors` แยกรายฟิลด์ (`422`), `X-Request-Id`, `GET /api/health`, `404` handler และ global error middleware (`400`, `409`, `422`, `500`)
 - **การตัดสินใจ:** เลือกวิธีที่ 2 และแก้บั๊กหน้าบ้านที่เคยส่ง `'50% Sweet'` ให้ส่ง `'50%'` ตรงตาม schema รวมถึงแก้ `Number(newPrice) || 100` ที่เคยเปลี่ยนค่า `0` เป็น `100`
-- **การตรวจสอบ:** ทดสอบด้วย `curl.exe` ยิง `GET /api/health` (`200 ok/connected`), `POST /api/menu` ราคา `0.5` (`422` พร้อม `errors.price`), JSON พัง `{bad-json` (`400 Malformed JSON body`), และ `POST /api/orders` ที่ `quantity: -2` กับ `sweetness: "999%"` (`422` พร้อม `errors` ทั้งสองช่อง)
+- **การตรวจสอบ:** ยืนยันด้วย `curl.exe` และ `backend/tests/api.test.js` (เคสที่ 1, 3, 4, 9, 12) ว่าได้สถานะ `200`, `400`, `404`, `409`, และ `422` ถูกต้องครบถ้วน
 - **บทเรียน:** การตรวจข้อมูลฝั่ง backend และมี error middleware กลางช่วยป้องกันข้อมูลขยะและกัน stack trace หลุดออกไป
 
 ---
@@ -71,17 +71,41 @@
   1. เก็บรูปไว้ใน state หรือ `localStorage` ฝั่งเบราว์เซอร์
   2. เพิ่มฟิลด์ `image` ใน `MenuItem.js` พร้อมตัวตรวจ `isValidImageUrl` ให้รับเฉพาะ `http://` หรือ `https://` (หรือค่าว่าง) ทั้งฝั่ง API และฟอร์มหน้าบ้าน และใส่ `onError` fallback เป็นรูปประจำหมวดหมู่
 - **การตัดสินใจ:** เลือกวิธีที่ 2 เพื่อให้รูปถูกเก็บใน MongoDB ถาวรและปลอดภัยจากการใส่โปรโตคอลที่ไม่ปลอดภัย
-- **การตรวจสอบ:** ทดสอบด้วย `curl.exe` ส่ง `image: "javascript:alert(1)"` ไปยัง `POST /api/menu` พบว่าถูกปฏิเสธด้วย `422` พร้อม `errors.image` และยืนยันการแสดงผลหลังรีเฟรชเมื่อเพิ่มเมนูด้วยลิงก์ `https://` จริงในหน้าเว็บ
+- **การตรวจสอบ:** ยืนยันด้วย `curl.exe` และ `backend/tests/api.test.js` (เคสที่ 2–3) ว่าลิงก์ `https://` ถูกบันทึกลง DB จริงและ `javascript:alert(1)` ถูกปฏิเสธด้วย `422` พร้อม `errors.image`
 - **บทเรียน:** ฟิลด์ URL ที่รับจากผู้ใช้ต้องตรวจสอบโปรโตคอลก่อนจัดเก็บและนำไปใส่ใน attribute ของ HTML เสมอ
 
 ---
 
-## Trace 07: การแก้ CSS Reset, Accessibility และ Responsive Layout
-- **ปัญหา:** ใน `src/App.css` เดิมมีตัวอักษรตกบรรทัด reset (`- {` แทน `* {`) ทำให้ `box-sizing: border-box` ไม่ทำงาน โครงสร้างหลักใช้ inline style `gridTemplateColumns: '1fr 360px'` จึงไม่พับคอลัมน์บนมือถือ และฟอร์มหลายช่องขาด `htmlFor`/`id`
-- **หลักฐาน:** ตรวจพบ `- {` ใน `src/App.css`, `<title>dreamy-cups</title>` ใน `index.html`, และปุ่ม/ช่องกรอกที่ยังไม่ผูก label ใน `src/App.tsx`
+## Trace 07: การแก้ CSS Conflicts, Accessibility และ Responsive Layout
+- **ปัญหา:** ไฟล์ `src/index.css` เดิมจากเทมเพลต Vite มี `#root { width: 1126px; text-align: center; }` และ dark mode overrides ทำให้หัวข้อหน้า `Order History` และ `Add New Menu Item` เยื้องกลางไม่ตรงกับคำอธิบายด้านล่าง ขณะที่ `src/App.css` มีตัวอักษรตกบรรทัด reset (`- {` แทน `* {`) และข้อความตัวอย่างช่องค้นหาถูกตัดสั้นใน `width: 260px`
+- **หลักฐาน:** ตรวจพบกติกา `#root { text-align: center; }` ใน `src/index.css`, `- {` ใน `src/App.css`, และภาพหน้าจอ `Order History` / `Order Menu`
 - **ทางเลือก:**
-  1. แก้เฉพาะ `- {` แล้วคง inline style เดิมไว้
-  2. แยกสไตล์หลักออกมาเป็นคลาสใน `src/App.css` เพิ่ม `@media` breakpoints (`960px`, `600px`), `:focus-visible`, ผูก `htmlFor`/`id`/`required`/`aria-*` และแก้ `<title>` กับ `<meta name="description">` ใน `index.html`
-- **การตัดสินใจ:** เลือกวิธีที่ 2 เพื่อให้ง่ายต่อการดูแลและใช้งานได้ดีขึ้นทั้งบนเดสก์ท็อป มือถือ และคีย์บอร์ด รวมถึงลบ `express`/`mongoose` และสคริปต์ `seed` ที่ซ้ำ/พังออกจาก root `package.json`
-- **การตรวจสอบ:** รัน `npm run lint` และ `npm run build` ตรวจว่าผ่านโดยไม่มี error จาก TypeScript/Vite และย่อหน้าจอเบราว์เซอร์ทดสอบการพับแถบตะกร้าลงด้านล่างเมื่อหน้าจอแคบกว่า `960px`
-- **บทเรียน:** การตรวจ lint, build และอ่านไฟล์ CSS/HTML อย่างละเอียดช่วยให้เจอข้อผิดพลาดเล็กๆ ที่ส่งผลกับ UX ทั้งหน้า
+  1. แก้เฉพาะ `- {` แล้วปล่อย `src/index.css` ไว้ตามเดิม
+  2. ล้างสไตล์เทมเพลตใน `src/index.css`, แก้ `* {` และจัด `text-align: left` ชัดเจนใน `src/App.css`, ขยายช่องค้นหาเป็น `280px` พร้อมปรับ placeholder ให้กระชับ, เพิ่ม `@media` breakpoints (`960px`, `640px`), `:focus-visible`, และผูก `htmlFor`/`id`/`aria-*` ครบทุกช่องกรอก
+- **การตัดสินใจ:** เลือกวิธีที่ 2 เพื่อแก้ต้นตอที่ทำให้สไตล์ตีกันและรองรับทั้งเดสก์ท็อป มือถือ และคีย์บอร์ด
+- **การตรวจสอบ:** ตรวจด้วย `npm run lint` และ `npm run build` รวมถึงเปิดทดสอบการชิดซ้ายของหัวข้อ การแสดงช่องค้นหา และหน้าจอมือถือในเบราว์เซอร์
+- **บทเรียน:** เวลาใช้เทมเพลต Vite ควรตรวจไฟล์ CSS ตั้งต้น (`src/index.css`) ด้วยทุกครั้ง ไม่ใช่แค่ `src/App.css`
+
+---
+
+## Trace 08: การขยายระบบเป็น Full CRUD และ Server-side Filtering
+- **ปัญหา:** เดิม Backend มีเฉพาะ `GET` และ `POST` ทำให้ร้านแก้ไขเมนู สลับสถานะหมดสต็อก ลบเมนู หรือเปลี่ยนสถานะ/ยกเลิกออเดอร์ไม่ได้ และการค้นหา/กรองทำอยู่แค่ฝั่งหน้าบ้าน
+- **หลักฐาน:** `backend/src/app.js` เดิมยังไม่มี route `GET /:id`, `PATCH /:id`, `DELETE /:id` และ `Order.js` ตั้งค่าเริ่มต้นเป็น `completed` ทันทีที่สั่ง
+- **ทางเลือก:**
+  1. คงแค่ `GET`/`POST` และกรองบนอาเรย์ฝั่ง React ต่อไป
+  2. เพิ่ม `GET /:id`, `PATCH /:id`, `DELETE /:id` ครบทั้ง `/api/menu` และ `/api/orders`, เพิ่ม query filter (`?category=&q=&inStock=`, `?status=&limit=1..50`) พร้อม `escapeRegex` กัน regex injection, ปรับสถานะเริ่มต้นของออเดอร์ใหม่เป็น `pending` (รองรับ `completed` / `cancelled`), และเชื่อม UI จริงใน `Manage Catalog` กับ `Order History`
+- **การตัดสินใจ:** เลือกวิธีที่ 2 เพื่อให้ workflow ร้านกาแฟครบวงจรและปลอดภัยต่อ ObjectId ผิดรูปแบบ (`400`) กับรหัสที่ไม่มีอยู่ (`404`)
+- **การตรวจสอบ:** ตรวจทุก endpoint และขอบเขต query ผ่าน `backend/tests/api.test.js` (เคสที่ 2, 5, 6, 7, 10, 11, 12) รวมถึงกรณีส่ง `q=.*+(` ซึ่งไม่ทำให้เกิด `500`
+- **บทเรียน:** การ escape อินพุตก่อนนำไปสร้าง `RegExp` และการตรวจรูปแบบ ObjectId ก่อนคิวรี MongoDB ช่วยป้องกัน error และช่องโหว่พื้นฐานได้มาก
+
+---
+
+## Trace 09: การเพิ่ม Automated Integration Tests ด้วย `node:test` และจัดระเบียบ Repo
+- **ปัญหา:** เดิม `backend/package.json` ไม่มีเทสต์อัตโนมัติ (`"no test specified"`) ทำให้ทุกครั้งที่แก้โค้ดต้องยิง `curl` มือใหม่ และใน Repo ยังมีไฟล์เก่าจากงานเริ่มต้น (`data/books.json`, `script.js`, `styles.css`) ค้างอยู่
+- **หลักฐาน:** ผลตรวจโปรเจกต์พบว่าไม่มีชุดเทสต์เลย และโครงสร้าง root มีไฟล์ตัวอย่าง Book Explorer ปะปน
+- **ทางเลือก:**
+  1. ลงไลบรารีเทสต์ภายนอกขนาดใหญ่ (เช่น Jest + Supertest) และใช้ฐานข้อมูลเดียวกับ dev
+  2. ใช้ `node:test` และ `node:assert/strict` ที่มีในตัว Node.js โดยไม่ต้องลงแพ็กเกจเพิ่ม เชื่อมต่อฐานข้อมูลแยกที่ชื่อต้องลงท้ายด้วย `_test` (`assertTestDatabase`) เพื่อไม่ให้เผลอลบข้อมูลจริง
+- **การตัดสินใจ:** เลือกวิธีที่ 2 สร้าง `backend/tests/api.test.js` จำนวน 12 เคส ผูกกับ `npm test` และตรวจล้างไฟล์เก่าที่ไม่ได้ใช้งานออกจาก root ของโปรเจกต์
+- **การตรวจสอบ:** รัน `cd backend && npm test` ได้ผล **12/12 passing** (`fail 0`, `629.2241ms`)
+- **บทเรียน:** การใช้เครื่องมือ built-in ของ Node.js ร่วมกับ guard ป้องกันฐานข้อมูลจริง ช่วยให้เขียนและรันเทสต์ได้เร็วและปลอดภัย

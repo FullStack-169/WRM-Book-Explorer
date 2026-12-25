@@ -3,18 +3,19 @@
 A warm minimalist Full-Stack coffee shop & bakery web application built for the **DTI201 Full Stack Software Developer** course.
 
 ## About This Project
-**Dreamy Cups** is an end-to-end coffee and bakery ordering application powered by a React 19 + TypeScript storefront (Vite), an Express 5 REST API, and MongoDB persistence via Mongoose 9.
+**Dreamy Cups** is an end-to-end coffee and bakery ordering application powered by a React 19 + TypeScript storefront (Vite), an Express 5 REST API, and MongoDB persistence via Mongoose 9, backed by automated API integration tests using Node's built-in `node:test` runner.
 
 ## Key Features
-- **Order Menu (`/`):** Browse menu items fetched from MongoDB, filter by category (`Coffee`, `Tea`, `Bakery`), search by keyword, pick sweetness levels (`0%`, `25%`, `50%`, `100%`), and submit orders with live cart totals.
-- **Order History:** Displays up to the **10 most recent** completed orders stored in MongoDB (`GET /api/orders`) with formatted timestamps and a manual **Refresh** button.
-- **Manage Catalog:** Add new coffee, tea, or bakery items (`POST /api/menu`) including an optional `Image URL` persisted to MongoDB, with client- and server-side validation (`422`), duplicate name protection (`409`), and automatic default category image fallback.
-- **Real Async States & Accessibility:** Dedicated loading, empty, and error states with **Retry** buttons (no silent mock fallbacks when the API is unavailable), associated form labels (`htmlFor`/`id`), ARIA states, keyboard focus outlines, and responsive layouts (`960px` and `600px` breakpoints).
+- **Order Menu:** Browse menu items with server-side category and keyword filtering (`GET /api/menu?category=&q=`), customize sweetness levels (`0%`, `25%`, `50%`, `100%`), and submit orders with server-computed totals (`POST /api/orders`).
+- **Order History:** View up to the **10 most recent** orders stored in MongoDB, filter server-side by status (`All`, `Pending`, `Completed`, `Cancelled`), update statuses (`Mark Completed`, `Cancel`, `Reopen` via `PATCH /api/orders/:id`), and delete orders (`DELETE /api/orders/:id`).
+- **Manage Catalog:** Full menu CRUD — create items (`POST /api/menu`) with optional persisted `Image URL`, edit existing items or toggle stock availability (`PATCH /api/menu/:id`), and delete items (`DELETE /api/menu/:id`), with validation (`422`), duplicate name protection (`409`), and automatic category image fallback.
+- **Real Async States & Accessibility:** Dedicated loading, empty, and error states with **Retry** buttons (no silent mock fallbacks when the API is unavailable), debounced search with `AbortController`, associated labels (`htmlFor`/`id`), ARIA states, keyboard focus outlines, and responsive breakpoints (`960px` and `640px`).
+- **Automated Integration Tests:** 12 integration tests in `backend/tests/api.test.js` covering health checks, full CRUD on menu/orders, query filtering, regex-safe search, server-side pricing, stock checks, validation, duplicate conflicts, malformed JSON, and `404` handling.
 - **Logical ER-Diagram & Engineering Trace:** See `docs/ER-Diagram.html` and `docs/ReasoningTrace.md`.
 
 ## Coffee Shop Data Modeling (ER-Diagram)
 
-> **Persistence Note:** `MENU_ITEM` and `SALES_ORDER` (with embedded `ORDER_ITEM` subdocuments) are persisted as MongoDB collections via Mongoose. `CUSTOMER` cart sessions are managed client-side in React state before checkout.
+> **Persistence Note:** `MENU_ITEM` and `SALES_ORDER` (with embedded `ORDER_ITEM` subdocuments) are persisted as MongoDB collections via Mongoose. Shopping cart state is managed client-side in React before checkout.
 
 ```mermaid
 erDiagram
@@ -45,7 +46,7 @@ erDiagram
         string customerName "minlength 2"
         string pickupNote "Dine-in | Takeaway | Delivery"
         number totalAmount "Server-computed"
-        string status "pending | completed"
+        string status "pending | completed | cancelled"
         datetime createdAt
         datetime updatedAt
     }
@@ -66,20 +67,26 @@ Every response includes an `X-Request-Id` header. Error responses use `applicati
 | Method | Endpoint | Description | Key Status Codes |
 | :--- | :--- | :--- | :--- |
 | `GET` | `/api/health` | Check API and MongoDB connection state | `200`, `503` |
-| `GET` | `/api/menu` | List all menu items from MongoDB | `200` |
-| `POST` | `/api/menu` | Create a new menu item (validates fields & `http`/`https` image URL) | `201`, `400`, `409`, `422` |
-| `GET` | `/api/orders` | List up to 10 most recent orders (`createdAt` desc) | `200` |
-| `POST` | `/api/orders` | Create an order with server-side price/name lookup from MongoDB | `201`, `400`, `404`, `409`, `422` |
+| `GET` | `/api/menu` | List menu items; supports `?category=`, `?inStock=`, `?q=` (regex-escaped) | `200`, `422` |
+| `GET` | `/api/menu/:id` | Get a single menu item by ObjectId | `200`, `400`, `404` |
+| `POST` | `/api/menu` | Create a menu item (validates fields & `http`/`https` image URL) | `201`, `400`, `409`, `422` |
+| `PATCH` | `/api/menu/:id` | Partially update menu fields or toggle `inStock` | `200`, `400`, `404`, `409`, `422` |
+| `DELETE` | `/api/menu/:id` | Delete a menu item by ObjectId | `200`, `400`, `404` |
+| `GET` | `/api/orders` | List orders (`createdAt` desc); supports `?status=` and `?limit=1..50` (default `10`) | `200`, `422` |
+| `GET` | `/api/orders/:id` | Get a single order by ObjectId | `200`, `400`, `404` |
+| `POST` | `/api/orders` | Create a `pending` order with server-side price/name lookup from MongoDB | `201`, `400`, `404`, `409`, `422` |
+| `PATCH` | `/api/orders/:id` | Update order `status` (`pending` / `completed` / `cancelled`) or `pickupNote` | `200`, `400`, `404`, `422` |
+| `DELETE` | `/api/orders/:id` | Delete an order by ObjectId | `200`, `400`, `404` |
 
 ## Technologies Used
 1. **Frontend:** React 19 (`19.2`), Vite 8, TypeScript 6, CSS3, `oxlint`
-2. **Backend:** Node.js (native `--env-file`), Express 5 (`5.3`), Mongoose 9 (`9.12`)
+2. **Backend:** Node.js (native `--env-file` & `node:test`), Express 5 (`5.3`), Mongoose 9 (`9.12`)
 3. **Database:** MongoDB (Docker container on port `27018` or MongoDB Atlas via `MONGODB_URI`)
 
 ## How to Run Locally
 
 ### Prerequisites
-- Node.js (with `--env-file` support, e.g. Node 20.6+)
+- Node.js (with `--env-file` and `node:test` support, e.g. Node 20.6+)
 - Docker Desktop (for local MongoDB on port `27018`) **or** a MongoDB Atlas connection string
 
 ### 1. Configure Environment & Start MongoDB
@@ -103,7 +110,7 @@ cd backend
 npm install
 npm run dev
 ```
-*(Use `npm start` to run without `--watch` mode. On first boot against an empty database, `src/server.js` automatically seeds 9 initial menu items.)*
+*(Use `npm start` to run without `--watch`. On first boot against an empty database, `src/server.js` automatically seeds 9 initial menu items.)*
 
 ### 3. Start the React Frontend (`http://localhost:5173`)
 Open a second terminal at the project root:
@@ -113,22 +120,22 @@ npm run dev
 ```
 Vite proxies `/api/*` requests to `http://localhost:3001` via `vite.config.ts`.
 
-### 4. Lint & Production Build
+### 4. Automated Tests, Lint & Production Build
+Run the API integration test suite (uses an isolated `*_test` database and refuses to wipe non-test databases):
+```bash
+cd backend
+npm test
+```
+Latest verified run: **12/12 passing** (`node --test tests/api.test.js`).
+
+Lint and build the frontend:
 ```bash
 npm run lint
 npm run build
 ```
 
-## Recent Improvements Summary
-- **Backend & Database:**
-  - Replaced client-trusted order pricing in `POST /api/orders` with authoritative MongoDB lookups (`MenuItem.find`) and stock checks, rounded to 2 decimals.
-  - Added validated `image` field (`http://` / `https://` only) to `MenuItem` schema and `ALLOWED_SWEETNESS` / `ALLOWED_PICKUP_NOTES` / positive-integer `quantity` constraints to `Order` schema.
-  - Added field-level `422` `application/problem+json` errors, `price >= 1` enforcement, `GET /api/health`, `100kb` JSON body limit, optional `CORS_ORIGIN`, Express 5 `404` catch-all, global error-handling middleware (handling malformed JSON `400`, `ValidationError`, `CastError`, `11000` duplicates, and unexpected `500` errors), and `MONGODB_URI` startup guard.
-  - Fixed `backend/package.json` entry (`src/server.js`) and added `npm start`.
-- **API & Project Configuration:**
-  - Configured `server.proxy` in `vite.config.ts` (`/api` → `http://localhost:3001`) and switched frontend requests to relative `/api` paths.
-  - Removed redundant `express`/`mongoose` dependencies and the broken root `seed` script from root `package.json`.
-- **Frontend & UX:**
-  - Removed fake fallback data (`FALLBACK_MENU`, `fallbackOrder`, `localItem`) that previously masked API failures; added real loading, error, empty, and retry states with `AbortController`.
-  - Fixed sweetness payload mismatch (`'50%'` instead of `'50% Sweet'`), fixed `Number(newPrice) || 100` form bug, persisted `image` URLs via `POST /api/menu`, and added image `onError` fallback.
-  - Fixed the CSS universal reset typo (`- {` → `* {`) in `src/App.css`, refactored inline styles into CSS classes with responsive breakpoints, updated `index.html` title/meta description, added accessible form labels/ARIA attributes, and clarified Order History shows up to 10 most recent orders.
+## Summary of Improvements
+- **Full CRUD & Query Filtering:** Added `GET /:id`, `PATCH /:id`, and `DELETE /:id` for both `/api/menu` and `/api/orders`, plus regex-safe `?category=&q=&inStock=` and `?status=&limit=` filters and `cancelled` / default `pending` order workflow.
+- **Security & Validation:** Enforced server-side MongoDB pricing and stock checks in `POST /api/orders`, validated `http://`/`https://` image URLs, `ALLOWED_SWEETNESS` / `ALLOWED_PICKUP_NOTES` / `ALLOWED_ORDER_STATUSES`, positive-integer `quantity`, `price >= 1`, `application/problem+json` errors with `X-Request-Id`, `100kb` JSON limit, `404` catch-all, and global error-handling middleware.
+- **Automated Testing:** Added 12 `node:test` integration tests in `backend/tests/api.test.js` with strict `_test` database safety guard.
+- **Frontend & CSS Cleanup:** Wired storefront search/category filters, order status management, and menu edit/stock/delete controls to real API endpoints; removed mock fallback data in favor of real loading/empty/error/retry states; fixed Vite default `src/index.css` centering/dark-mode conflicts and the `src/App.css` `* {` reset; widened the search input; and cleaned up legacy root starter files.
