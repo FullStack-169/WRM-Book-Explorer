@@ -2,6 +2,7 @@
 
 export const ALLOWED_SWEETNESS = ['0%', '25%', '50%', '100%'];
 export const ALLOWED_PICKUP_NOTES = ['Dine-in', 'Takeaway', 'Delivery'];
+export const ALLOWED_ORDER_STATUSES = ['pending', 'completed', 'cancelled'];
 
 const orderItemSchema = new mongoose.Schema(
   {
@@ -40,7 +41,11 @@ const orderSchema = new mongoose.Schema(
       }
     },
     totalAmount: { type: Number, required: true, min: 1 },
-    status: { type: String, enum: ['pending', 'completed'], default: 'completed' }
+    status: {
+      type: String,
+      enum: ALLOWED_ORDER_STATUSES,
+      default: 'pending'
+    }
   },
   { timestamps: true }
 );

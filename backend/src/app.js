@@ -2,10 +2,16 @@
 import mongoose from 'mongoose';
 import { randomUUID } from 'node:crypto';
 import { MenuItem, isValidImageUrl } from './models/MenuItem.js';
-import { Order, ALLOWED_SWEETNESS, ALLOWED_PICKUP_NOTES } from './models/Order.js';
+import {
+  Order,
+  ALLOWED_SWEETNESS,
+  ALLOWED_PICKUP_NOTES,
+  ALLOWED_ORDER_STATUSES
+} from './models/Order.js';
 
 const ALLOWED_CATEGORIES = ['coffee', 'tea', 'bakery'];
 const CORS_ORIGIN = process.env.CORS_ORIGIN ?? '*';
+const OBJECT_ID_HEX = /^[a-fA-F0-9]{24}$/;
 
 export const app = express();
 app.disable('x-powered-by');
@@ -14,7 +20,7 @@ app.use((req, res, next) => {
   req.requestId = randomUUID();
   res.set('X-Request-Id', req.requestId);
   res.set('Access-Control-Allow-Origin', CORS_ORIGIN);
-  res.set('Access-Control-Allow-Methods', 'GET,POST,OPTIONS');
+  res.set('Access-Control-Allow-Methods', 'GET,POST,PATCH,DELETE,OPTIONS');
   res.set('Access-Control-Allow-Headers', 'Content-Type');
   if (req.method === 'OPTIONS') return res.sendStatus(204);
   next();
@@ -34,10 +40,31 @@ const sendProblem = (res, { status, title, detail, errors, requestId }) => {
   return res.status(status).type('application/problem+json').json(payload);
 };
 
+const isPlainObject = value =>
+  value !== null && typeof value === 'object' && !Array.isArray(value);
+
+const isValidObjectIdHex = id =>
+  typeof id === 'string' && OBJECT_ID_HEX.test(id);
+
 const parseNumericInput = value => {
   const validType =
     typeof value === 'number' || (typeof value === 'string' && value.trim() !== '');
   return validType ? Number(value) : NaN;
+};
+
+const escapeRegex = value => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+const ensureValidId = (id, res, requestId, label) => {
+  if (!isValidObjectIdHex(id)) {
+    sendProblem(res, {
+      status: 400,
+      title: `Invalid ${label} ID`,
+      detail: `${label} ID must be a 24-character hexadecimal ObjectId.`,
+      requestId
+    });
+    return false;
+  }
+  return true;
 };
 
 const toApiMenu = doc => ({
@@ -70,13 +97,72 @@ app.get('/api/health', (req, res) => {
   });
 });
 
+// ---------------- MENU ENDPOINTS ----------------
+
 app.get('/api/menu', async (req, res) => {
-  const docs = await MenuItem.find().sort({ _id: 1 });
+  const filter = {};
+  const errors = {};
+
+  if (req.query.category !== undefined && String(req.query.category).trim() !== '') {
+    const category = String(req.query.category).trim().toLowerCase();
+    if (!ALLOWED_CATEGORIES.includes(category)) {
+      errors.category = `Category must be one of: ${ALLOWED_CATEGORIES.join(', ')}.`;
+    } else {
+      filter.category = category;
+    }
+  }
+
+  if (req.query.inStock !== undefined && String(req.query.inStock).trim() !== '') {
+    const rawStock = String(req.query.inStock).trim().toLowerCase();
+    if (rawStock === 'true') filter.inStock = true;
+    else if (rawStock === 'false') filter.inStock = false;
+    else errors.inStock = 'inStock query parameter must be true or false.';
+  }
+
+  if (Object.keys(errors).length > 0) {
+    return sendProblem(res, {
+      status: 422,
+      title: 'Invalid query parameters',
+      detail: 'Please check the menu filter query parameters.',
+      errors,
+      requestId: req.requestId
+    });
+  }
+
+  if (typeof req.query.q === 'string' && req.query.q.trim() !== '') {
+    const safePattern = new RegExp(escapeRegex(req.query.q.trim()), 'i');
+    filter.$or = [{ name: safePattern }, { description: safePattern }];
+  }
+
+  const docs = await MenuItem.find(filter).sort({ _id: 1 });
   res.json({ data: docs.map(toApiMenu) });
 });
 
+app.get('/api/menu/:id', async (req, res) => {
+  if (!ensureValidId(req.params.id, res, req.requestId, 'menu')) return;
+  const doc = await MenuItem.findById(req.params.id);
+  if (!doc) {
+    return sendProblem(res, {
+      status: 404,
+      title: 'Menu item not found',
+      detail: `Menu item "${req.params.id}" does not exist.`,
+      requestId: req.requestId
+    });
+  }
+  res.json({ data: toApiMenu(doc) });
+});
+
 app.post('/api/menu', async (req, res) => {
-  const { name, category, price, description, badge, image } = req.body ?? {};
+  if (!isPlainObject(req.body)) {
+    return sendProblem(res, {
+      status: 422,
+      title: 'Invalid menu input',
+      detail: 'Request body must be a JSON object.',
+      requestId: req.requestId
+    });
+  }
+
+  const { name, category, price, description, badge, image, inStock } = req.body;
   const errors = {};
 
   const cleanName = typeof name === 'string' ? name.trim() : '';
@@ -109,6 +195,15 @@ app.post('/api/menu', async (req, res) => {
     }
   }
 
+  let cleanInStock = true;
+  if (inStock !== undefined) {
+    if (typeof inStock !== 'boolean') {
+      errors.inStock = 'inStock must be a boolean.';
+    } else {
+      cleanInStock = inStock;
+    }
+  }
+
   if (Object.keys(errors).length > 0) {
     return sendProblem(res, {
       status: 422,
@@ -127,7 +222,8 @@ app.post('/api/menu', async (req, res) => {
       price: numPrice,
       description: cleanDesc,
       image: cleanImage,
-      badge: cleanBadge
+      badge: cleanBadge,
+      inStock: cleanInStock
     });
     res.status(201).json({ data: toApiMenu(doc) });
   } catch (err) {
@@ -143,13 +239,221 @@ app.post('/api/menu', async (req, res) => {
   }
 });
 
+app.patch('/api/menu/:id', async (req, res) => {
+  if (!ensureValidId(req.params.id, res, req.requestId, 'menu')) return;
+  if (!isPlainObject(req.body)) {
+    return sendProblem(res, {
+      status: 422,
+      title: 'Invalid menu update',
+      detail: 'Request body must be a JSON object.',
+      requestId: req.requestId
+    });
+  }
+
+  const body = req.body;
+  const has = key => Object.prototype.hasOwnProperty.call(body, key);
+  const updates = {};
+  const errors = {};
+
+  if (has('name')) {
+    const cleanName = typeof body.name === 'string' ? body.name.trim() : '';
+    if (cleanName.length < 3) {
+      errors.name = 'Menu name must be at least 3 characters.';
+    } else {
+      updates.name = cleanName;
+      updates.nameKey = cleanName.toLocaleLowerCase();
+    }
+  }
+
+  if (has('category')) {
+    if (!ALLOWED_CATEGORIES.includes(body.category)) {
+      errors.category = `Category must be one of: ${ALLOWED_CATEGORIES.join(', ')}.`;
+    } else {
+      updates.category = body.category;
+    }
+  }
+
+  if (has('price')) {
+    const numPrice = parseNumericInput(body.price);
+    if (!Number.isFinite(numPrice) || numPrice < 1) {
+      errors.price = 'Price must be a valid number of at least 1.';
+    } else {
+      updates.price = numPrice;
+    }
+  }
+
+  if (has('description')) {
+    const cleanDesc = typeof body.description === 'string' ? body.description.trim() : '';
+    if (!cleanDesc) {
+      errors.description = 'Description cannot be empty.';
+    } else {
+      updates.description = cleanDesc;
+    }
+  }
+
+  if (has('badge')) {
+    const cleanBadge = typeof body.badge === 'string' ? body.badge.trim() : '';
+    if (!cleanBadge) {
+      errors.badge = 'Badge must be a non-empty string.';
+    } else {
+      updates.badge = cleanBadge;
+    }
+  }
+
+  if (has('image')) {
+    if (body.image === null) {
+      updates.image = '';
+    } else if (typeof body.image !== 'string') {
+      errors.image = 'Image URL must be a string.';
+    } else {
+      const cleanImage = body.image.trim();
+      if (cleanImage !== '' && !isValidImageUrl(cleanImage)) {
+        errors.image = 'Image URL must start with http:// or https://.';
+      } else {
+        updates.image = cleanImage;
+      }
+    }
+  }
+
+  if (has('inStock')) {
+    if (typeof body.inStock !== 'boolean') {
+      errors.inStock = 'inStock must be a boolean.';
+    } else {
+      updates.inStock = body.inStock;
+    }
+  }
+
+  if (Object.keys(errors).length > 0) {
+    return sendProblem(res, {
+      status: 422,
+      title: 'Invalid menu update',
+      detail: 'Please fix the invalid menu fields and try again.',
+      errors,
+      requestId: req.requestId
+    });
+  }
+
+  if (Object.keys(updates).length === 0) {
+    return sendProblem(res, {
+      status: 422,
+      title: 'No valid update fields',
+      detail: 'Provide at least one updatable field (name, category, price, description, badge, image, inStock).',
+      requestId: req.requestId
+    });
+  }
+
+  try {
+    const doc = await MenuItem.findByIdAndUpdate(
+      req.params.id,
+      { $set: updates },
+      { returnDocument: 'after', runValidators: true }
+    );
+    if (!doc) {
+      return sendProblem(res, {
+        status: 404,
+        title: 'Menu item not found',
+        detail: `Menu item "${req.params.id}" does not exist.`,
+        requestId: req.requestId
+      });
+    }
+    res.json({ data: toApiMenu(doc) });
+  } catch (err) {
+    if (err?.code === 11000) {
+      return sendProblem(res, {
+        status: 409,
+        title: 'Duplicate menu name',
+        detail: `A menu item named "${updates.name}" already exists.`,
+        requestId: req.requestId
+      });
+    }
+    throw err;
+  }
+});
+
+app.delete('/api/menu/:id', async (req, res) => {
+  if (!ensureValidId(req.params.id, res, req.requestId, 'menu')) return;
+  const doc = await MenuItem.findByIdAndDelete(req.params.id);
+  if (!doc) {
+    return sendProblem(res, {
+      status: 404,
+      title: 'Menu item not found',
+      detail: `Menu item "${req.params.id}" does not exist.`,
+      requestId: req.requestId
+    });
+  }
+  res.json({
+    data: {
+      id: String(doc._id),
+      name: doc.name,
+      deleted: true
+    }
+  });
+});
+
+// ---------------- ORDER ENDPOINTS ----------------
+
 app.get('/api/orders', async (req, res) => {
-  const docs = await Order.find().sort({ createdAt: -1 }).limit(10);
+  const filter = {};
+  const errors = {};
+  let limit = 10;
+
+  if (req.query.status !== undefined && String(req.query.status).trim() !== '') {
+    const status = String(req.query.status).trim().toLowerCase();
+    if (!ALLOWED_ORDER_STATUSES.includes(status)) {
+      errors.status = `Status must be one of: ${ALLOWED_ORDER_STATUSES.join(', ')}.`;
+    } else {
+      filter.status = status;
+    }
+  }
+
+  if (req.query.limit !== undefined && String(req.query.limit).trim() !== '') {
+    const parsedLimit = Number(req.query.limit);
+    if (!Number.isInteger(parsedLimit) || parsedLimit < 1 || parsedLimit > 50) {
+      errors.limit = 'limit must be an integer between 1 and 50.';
+    } else {
+      limit = parsedLimit;
+    }
+  }
+
+  if (Object.keys(errors).length > 0) {
+    return sendProblem(res, {
+      status: 422,
+      title: 'Invalid query parameters',
+      detail: 'Please check the order query parameters.',
+      errors,
+      requestId: req.requestId
+    });
+  }
+
+  const docs = await Order.find(filter).sort({ createdAt: -1 }).limit(limit);
   res.json({ data: docs.map(toApiOrder) });
 });
 
+app.get('/api/orders/:id', async (req, res) => {
+  if (!ensureValidId(req.params.id, res, req.requestId, 'order')) return;
+  const doc = await Order.findById(req.params.id);
+  if (!doc) {
+    return sendProblem(res, {
+      status: 404,
+      title: 'Order not found',
+      detail: `Order "${req.params.id}" does not exist.`,
+      requestId: req.requestId
+    });
+  }
+  res.json({ data: toApiOrder(doc) });
+});
+
 app.post('/api/orders', async (req, res) => {
-  const { customerName, pickupNote, items } = req.body ?? {};
+  if (!isPlainObject(req.body)) {
+    return sendProblem(res, {
+      status: 422,
+      title: 'Invalid order data',
+      detail: 'Request body must be a JSON object.',
+      requestId: req.requestId
+    });
+  }
+
+  const { customerName, pickupNote, items } = req.body;
   const errors = {};
 
   const cleanCustomer = typeof customerName === 'string' ? customerName.trim() : '';
@@ -178,7 +482,7 @@ app.post('/api/orders', async (req, res) => {
       const qty = parseNumericInput(rawItem?.quantity);
       const sweetness = typeof rawItem?.sweetness === 'string' ? rawItem.sweetness.trim() : '';
 
-      if (!mongoose.isValidObjectId(id)) {
+      if (!isValidObjectIdHex(id)) {
         errors[`items[${index}].menuItemId`] = 'Valid menuItemId is required.';
       }
       if (!Number.isInteger(qty) || qty < 1) {
@@ -249,6 +553,94 @@ app.post('/api/orders', async (req, res) => {
 
   res.status(201).json({ data: toApiOrder(doc) });
 });
+
+app.patch('/api/orders/:id', async (req, res) => {
+  if (!ensureValidId(req.params.id, res, req.requestId, 'order')) return;
+  if (!isPlainObject(req.body)) {
+    return sendProblem(res, {
+      status: 422,
+      title: 'Invalid order update',
+      detail: 'Request body must be a JSON object.',
+      requestId: req.requestId
+    });
+  }
+
+  const body = req.body;
+  const has = key => Object.prototype.hasOwnProperty.call(body, key);
+  const updates = {};
+  const errors = {};
+
+  if (has('status')) {
+    if (!ALLOWED_ORDER_STATUSES.includes(body.status)) {
+      errors.status = `Status must be one of: ${ALLOWED_ORDER_STATUSES.join(', ')}.`;
+    } else {
+      updates.status = body.status;
+    }
+  }
+
+  if (has('pickupNote')) {
+    if (!ALLOWED_PICKUP_NOTES.includes(body.pickupNote)) {
+      errors.pickupNote = `Pickup option must be one of: ${ALLOWED_PICKUP_NOTES.join(', ')}.`;
+    } else {
+      updates.pickupNote = body.pickupNote;
+    }
+  }
+
+  if (Object.keys(errors).length > 0) {
+    return sendProblem(res, {
+      status: 422,
+      title: 'Invalid order update',
+      detail: 'Please fix the invalid order fields and try again.',
+      errors,
+      requestId: req.requestId
+    });
+  }
+
+  if (Object.keys(updates).length === 0) {
+    return sendProblem(res, {
+      status: 422,
+      title: 'No valid update fields',
+      detail: 'Provide at least one updatable field (status, pickupNote).',
+      requestId: req.requestId
+    });
+  }
+
+  const doc = await Order.findByIdAndUpdate(
+    req.params.id,
+    { $set: updates },
+    { returnDocument: 'after', runValidators: true }
+  );
+  if (!doc) {
+    return sendProblem(res, {
+      status: 404,
+      title: 'Order not found',
+      detail: `Order "${req.params.id}" does not exist.`,
+      requestId: req.requestId
+    });
+  }
+  res.json({ data: toApiOrder(doc) });
+});
+
+app.delete('/api/orders/:id', async (req, res) => {
+  if (!ensureValidId(req.params.id, res, req.requestId, 'order')) return;
+  const doc = await Order.findByIdAndDelete(req.params.id);
+  if (!doc) {
+    return sendProblem(res, {
+      status: 404,
+      title: 'Order not found',
+      detail: `Order "${req.params.id}" does not exist.`,
+      requestId: req.requestId
+    });
+  }
+  res.json({
+    data: {
+      id: String(doc._id),
+      deleted: true
+    }
+  });
+});
+
+// ---------------- ERROR HANDLERS ----------------
 
 app.use((req, res) => {
   sendProblem(res, {
